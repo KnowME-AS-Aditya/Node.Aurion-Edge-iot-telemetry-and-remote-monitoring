@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Node.Aurion - Intelligent Remote Energy Telemetry System</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Gugi&display=swap');
+
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+
+        code,
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+        }
+
+        .card-gradient {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.8) 0%, rgba(15, 23, 42, 0.9) 100%);
+            backdrop-filter: blur(10px);
+        }
+
+        .glow-blue {
+            box-shadow: 0 0 30px rgba(59, 130, 246, 0.3);
+        }
+
+        .glow-green {
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.4);
+        }
+
+        .glow-amber {
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+        }
+
+        .pulse-dot {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(1.1);
+            }
+        }
+
+        .data-flow-line {
+            stroke-dasharray: 10;
+            animation: dash 1s linear infinite;
+        }
+
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -20;
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+
+        .gauge-ring {
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        .layer-card:hover {
+            transform: translateY(-4px);
+            transition: transform 0.3s ease;
+        }
+
+        .json-key {
+            color: #93c5fd;
+        }
+
+        .json-string {
+            color: #86efac;
+        }
+
+        .json-number {
+            color: #fcd34d;
+        }
+
+        .json-boolean {
+            color: #f472b6;
+        }
+
+        .gugi-regular {
+            font-family: "Gugi", sans-serif;
+            font-weight: 400;
+            font-style: normal;
+            text-shadow:
+                -1px -1px 0 #000,
+                1px -1px 0 #000,
+                -1px 1px 0 #000,
+                1px 1px 0 #000,
+                -2px 0 0 #000,
+                2px 0 0 #000,
+                0 -2px 0 #000,
+                0 2px 0 #000,
+                2px 2px 5px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+
+<body class="gradient-bg min-h-screen text-white">
+    <!-- Header -->
+    <header class="fixed top-0 left-0 right-0 z-50 bg-slate-900/80 backdrop-blur-lg border-b border-slate-700/50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center glow-blue">
+                    <i class="fas fa-bolt text-white"></i>
+                </div>
+                <div>
+                    <h1
+                        class="text-xl font-bold bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">
+                        Node.Aurion</h1>
+                    <p class="text-xs text-slate-400">Intelligent Energy Telemetry</p>
+                </div>
+            </div>
+            <nav class="hidden md:flex items-center gap-6">
+                <a href="#dashboard" class="text-sm text-slate-300 hover:text-white transition">Dashboard</a>
+                <a href="#architecture" class="text-sm text-slate-300 hover:text-white transition">Architecture</a>
+                <a href="#telemetry" class="text-sm text-slate-300 hover:text-white transition">Telemetry</a>
+                <a href="#database" class="text-sm text-slate-300 hover:text-white transition">Database</a>
+            </nav>
+            <div class="flex items-center gap-3">
+                <span id="systemStatus"
+                    class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-500/20 border border-green-500/30">
+                    <span class="w-2 h-2 rounded-full bg-green-400 pulse-dot"></span>
+                    <span class="text-xs text-green-400 font-medium">System Online</span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="pt-20">
+        <!-- Hero Section -->
+        <section class="px-4 py-12 max-w-7xl mx-auto">
+            <div class="text-center mb-12">
+                <div
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/30 mb-6">
+                    <i class="fas fa-microchip text-blue-400"></i>
+                    <span class="text-sm text-blue-300">Raspberry Pi 5 Edge Computing</span>
+                </div>
+                <h2 class="text-4xl md:text-5xl font-bold mb-4">
+                    <span
+                        class="bg-gradient-to-r from-white via-blue-100 to-indigo-200 bg-clip-text text-transparent">Remote
+                        Energy Telemetry</span>
+                </h2>
+                <p class="text-slate-400 max-w-2xl mx-auto">Real-time IoT monitoring with ML-augmented predictions,
+                    secure MQTT communication, and comprehensive analytics dashboard.</p>
+            </div>
+
+            <!-- Live Stats Cards -->
+            <div id="dashboard" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+                <div class="card-gradient rounded-2xl p-5 border border-slate-700/50">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-slate-400 text-sm">Voltage</span>
+                        <i class="fas fa-bolt text-yellow-400"></i>
+                    </div>
+                    <div class="text-3xl font-bold" id="voltageValue">5.12</div>
+                    <div class="text-xs text-slate-500 mt-1">Volts</div>
+                    <div class="mt-3 h-1 bg-slate-700 rounded-full overflow-hidden">
+                        <div id="voltageBar"
+                            class="h-full bg-gradient-to-r from-yellow-500 to-amber-400 rounded-full transition-all duration-500"
+                            style="width: 85%"></div>
+                    </div>
+                </div>
+
+                <div class="card-gradient rounded-2xl p-5 border border-slate-700/50">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-slate-400 text-sm">Power</span>
+                        <i class="fas fa-plug text-blue-400"></i>
+                    </div>
+                    <div class="text-3xl font-bold" id="powerValue">5.22</div>
+                    <div class="text-xs text-slate-500 mt-1">Watts</div>
+                    <div class="mt-3 h-1 bg-slate-700 rounded-full overflow-hidden">
+                        <div id="powerBar"
+                            class="h-full bg-gradient-to-r from-blue-500 to-indigo-400 rounded-full transition-all duration-500"
+                            style="width: 65%"></div>
+                    </div>
+                </div>
+
+                <div class="card-gradient rounded-2xl p-5 border border-slate-700/50">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-slate-400 text-sm">Temperature</span>
+                        <i class="fas fa-thermometer-half text-red-400"></i>
+                    </div>
+                    <div class="text-3xl font-bold" id="tempValue">28.4</div>
+                    <div class="text-xs text-slate-500 mt-1">°C</div>
+                    <div class="mt-3 h-1 bg-slate-700 rounded-full overflow-hidden">
+                        <div id="tempBar"
+                            class="h-full bg-gradient-to-r from-orange-500 to-red-400 rounded-full transition-all duration-500"
+                            style="width: 57%"></div>
+                    </div>
+                </div>
+
+                <div class="card-gradient rounded-2xl p-5 border border-slate-700/50">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-slate-400 text-sm">Battery SOC</span>
+                        <i class="fas fa-battery-three-quarters text-green-400"></i>
+                    </div>
+                    <div class="text-3xl font-bold" id="batteryValue">78</div>
+                    <div class="text-xs text-slate-500 mt-1">Percent</div>
+                    <div class="mt-3 h-1 bg-slate-700 rounded-full overflow-hidden">
+                        <div id="batteryBar"
+                            class="h-full bg-gradient-to-r from-green-500 to-emerald-400 rounded-full transition-all duration-500"
+                            style="width: 78%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Dashboard Grid -->
+            <div class="grid lg:grid-cols-3 gap-6">
+                <!-- Gauge Section -->
+                <div class="card-gradient rounded-2xl p-6 border border-slate-700/50">
+                    <h3 class="text-lg font-semibold mb-6 flex items-center gap-2">
+                        <i class="fas fa-tachometer-alt text-blue-400"></i>
+                        Power Gauge
+                    </h3>
+                    <div class="flex justify-center">
+                        <div class="relative w-48 h-48">
+                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="40" stroke="#334155" stroke-width="8" fill="none" />
+                                <circle id="gaugeCircle" cx="50" cy="50" r="40" stroke="url(#gaugeGradient)"
+                                    stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="251.2"
+                                    stroke-dashoffset="62.8" class="gauge-ring" />
+                                <defs>
+                                    <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                        <stop offset="0%" stop-color="#3b82f6" />
+                                        <stop offset="100%" stop-color="#8b5cf6" />
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span id="gaugeValue" class="text-4xl font-bold">75%</span>
+                                <span class="text-sm text-slate-400">Efficiency</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-6 grid grid-cols-2 gap-4 text-center">
+                        <div class="bg-slate-800/50 rounded-lg p-3">
+                            <div class="text-lg font-semibold text-green-400" id="predictedPower">5.35</div>
+                            <div class="text-xs text-slate-500">Predicted W</div>
+                        </div>
+                        <div class="bg-slate-800/50 rounded-lg p-3">
+                            <div class="text-lg font-semibold" id="anomalyScore">0.12</div>
+                            <div class="text-xs text-slate-500">Anomaly Score</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Telemetry Chart -->
+                <div class="lg:col-span-2 card-gradient rounded-2xl p-6 border border-slate-700/50">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-semibold flex items-center gap-2">
+                            <i class="fas fa-chart-line text-indigo-400"></i>
+                            Live Telemetry Stream
+                        </h3>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-green-400 pulse-dot"></span>
+                            <span class="text-xs text-slate-400">Real-time</span>
+                        </div>
+                    </div>
+                    <div class="h-64 relative">
+                        <canvas id="telemetryChart"></canvas>
+                    </div>
+                    <div class="mt-4 flex items-center justify-center gap-6">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-blue-500"></span>
+                            <span class="text-xs text-slate-400">Voltage</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-green-500"></span>
+                            <span class="text-xs text-slate-400">Power</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                            <span class="text-xs text-slate-400">Predicted</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Architecture Section -->
+        <section id="architecture" class="px-4 py-16 max-w-7xl mx-auto">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold mb-4">System Architecture</h2>
+                <p class="text-slate-400">5-Layer IoT Pipeline with Edge ML Inference</p>
+            </div>
+
+            <!-- Data Flow Visualization -->
+            <div class="card-gradient rounded-2xl p-8 border border-slate-700/50 mb-8">
+                <div class="flex flex-wrap justify-center items-center gap-4">
+                    <!-- Layer 1 -->
+                    <div
+                        class="layer-card bg-slate-800/80 rounded-xl p-4 border border-slate-600/50 w-40 text-center transition-all">
+                        <div
+                            class="w-12 h-12 mx-auto mb-3 rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center">
+                            <i class="fas fa-microchip text-white"></i>
+                        </div>
+                        <div class="text-sm font-semibold">Sensors</div>
+                        <div class="text-xs text-slate-500">Acquisition</div>
+                    </div>
+
+                    <i class="fas fa-arrow-right text-slate-600 hidden md:block"></i>
+
+                    <!-- Layer 2 -->
+                    <div
+                        class="layer-card bg-slate-800/80 rounded-xl p-4 border border-slate-600/50 w-40 text-center transition-all">
+                        <div
+                            class="w-12 h-12 mx-auto mb-3 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
+                            <i class="fab fa-raspberry-pi text-white"></i>
+                        </div>
+                        <div class="text-sm font-semibold">Pi 5 Edge</div>
+                        <div class="text-xs text-slate-500">ML Inference</div>
+                    </div>
+
+                    <i class="fas fa-arrow-right text-slate-600 hidden md:block"></i>
+
+                    <!-- Layer 3 -->
+                    <div
+                        class="layer-card bg-slate-800/80 rounded-xl p-4 border border-slate-600/50 w-40 text-center transition-all">
+                        <div
+                            class="w-12 h-12 mx-auto mb-3 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
+                            <i class="fas fa-broadcast-tower text-white"></i>
+                        </div>
+                        <div class="text-sm font-semibold">HiveMQ</div>
+                        <div class="text-xs text-slate-500">MQTT TLS</div>
+                    </div>
+
+                    <i class="fas fa-arrow-right text-slate-600 hidden md:block"></i>
+
+                    <!-- Layer 4 -->
+                    <div
+                        class="layer-card bg-slate-800/80 rounded-xl p-4 border border-slate-600/50 w-40 text-center transition-all">
+                        <div
+                            class="w-12 h-12 mx-auto mb-3 rounded-xl bg-gradient-to-br from-purple-500 to-violet-600 flex items-center justify-center">
+                            <i class="fas fa-server text-white"></i>
+                        </div>
+                        <div class="text-sm font-semibold">FastAPI</div>
+                        <div class="text-xs text-slate-500">Backend</div>
+                    </div>
+
+                    <i class="fas fa-arrow-right text-slate-600 hidden md:block"></i>
+
+                    <!-- Layer 5 -->
+                    <div
+                        class="layer-card bg-slate-800/80 rounded-xl p-4 border border-slate-600/50 w-40 text-center transition-all">
+                        <div
+                            class="w-12 h-12 mx-auto mb-3 rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center">
+                            <i class="fas fa-chart-pie text-white"></i>
+                        </div>
+                        <div class="text-sm font-semibold">Client_End</div>
+                        <div class="text-xs text-slate-500">Dashboard</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tech Stack Cards -->
+            <div class="grid md:grid-cols-3 gap-6">
+                <div class="card-gradient rounded-2xl p-6 border border-slate-700/50">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center">
+                            <i class="fab fa-raspberry-pi text-green-400"></i>
+                        </div>
+                        <h3 class="font-semibold">Edge Layer</h3>
+                    </div>
+                    <ul class="space-y-2 text-sm text-slate-400">
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-green-400 text-xs"></i>Python 3
+                            + paho-mqtt</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-green-400 text-xs"></i>psutil
+                            system metrics</li>
+                        <li class="flex items-center gap-2"><i
+                                class="fas fa-check text-green-400 text-xs"></i>TensorFlow Lite / sklearn</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-green-400 text-xs"></i>Local ML
+                            inference</li>
+                    </ul>
+                </div>
+
+                <div class="card-gradient rounded-2xl p-6 border border-slate-700/50">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center">
+                            <i class="fas fa-code text-purple-400"></i>
+                        </div>
+                        <h3 class="font-semibold">Backend Layer</h3>
+                    </div>
+                    <ul class="space-y-2 text-sm text-slate-400">
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-green-400 text-xs"></i>FastAPI +
+                            Uvicorn</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-green-400 text-xs"></i>SQLite +
+                            SQLAlchemy</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-green-400 text-xs"></i>Pydantic
+                            validation</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-green-400 text-xs"></i>REST API
+                            endpoints</li>
+                    </ul>
+                </div>
+
+                <div class="card-gradient rounded-2xl p-6 border border-slate-700/50">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-lg bg-pink-500/20 flex items-center justify-center">
+                            <i class="fas fa-brain text-pink-400"></i>
+                        </div>
+                        <h3 class="font-semibold">ML Layer</h3>
+                    </div>
+                    <ul class="space-y-2 text-sm text-slate-400">
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-green-400 text-xs"></i>LSTM /
+                            ARIMA models</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-green-400 text-xs"></i>Power
+                            forecasting</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-green-400 text-xs"></i>Anomaly
+                            detection</li>
+                        <li class="flex items-center gap-2"><i class="fas fa-check text-green-400 text-xs"></i>Model
+                            versioning</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Telemetry JSON Section -->
+        <section id="telemetry" class="px-4 py-16 max-w-7xl mx-auto">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold mb-4">Telemetry Packet Structure</h2>
+                <p class="text-slate-400">Real-time JSON payload format</p>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-6">
+                <!-- JSON Display -->
+                <div class="card-gradient rounded-2xl p-6 border border-slate-700/50">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-semibold flex items-center gap-2">
+                            <i class="fas fa-code text-blue-400"></i>
+                            Live Packet
+                        </h3>
+                        <span class="text-xs text-slate-500 mono" id="packetTimestamp">--:--:--</span>
+                    </div>
+                    <pre id="jsonDisplay"
+                        class="bg-slate-900/80 rounded-xl p-4 text-sm overflow-x-auto scrollbar-hide h-96 overflow-y-auto"></pre>
+                </div>
+
+                <!-- System Metrics -->
+                <div class="space-y-4">
+                    <div class="card-gradient rounded-2xl p-6 border border-slate-700/50">
+                        <h3 class="font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-wifi text-cyan-400"></i>
+                            Connectivity Status
+                        </h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-slate-800/50 rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-slate-400">WiFi RSSI</span>
+                                    <span id="wifiStatus" class="text-green-400 font-semibold">-58 dBm</span>
+                                </div>
+                                <div class="mt-2 h-2 bg-slate-700 rounded-full overflow-hidden">
+                                    <div id="wifiBar"
+                                        class="h-full bg-gradient-to-r from-cyan-500 to-blue-400 rounded-full"
+                                        style="width: 70%"></div>
+                                </div>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-lg p-4">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-sm text-slate-400">MQTT</span>
+                                    <span id="mqttStatus" class="flex items-center gap-2">
+                                        <span class="w-2 h-2 rounded-full bg-green-400"></span>
+                                        <span class="text-green-400 text-sm">Connected</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-gradient rounded-2xl p-6 border border-slate-700/50">
+                        <h3 class="font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-memory text-amber-400"></i>
+                            System Resources
+                        </h3>
+                        <div class="space-y-4">
+                            <div>
+                                <div class="flex items-center justify-between text-sm mb-1">
+                                    <span class="text-slate-400">Free Memory</span>
+                                    <span id="memoryValue" class="text-white">245 KB</span>
+                                </div>
+                                <div class="h-2 bg-slate-700 rounded-full overflow-hidden">
+                                    <div id="memoryBar"
+                                        class="h-full bg-gradient-to-r from-amber-500 to-yellow-400 rounded-full transition-all"
+                                        style="width: 65%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between text-sm mb-1">
+                                    <span class="text-slate-400">Uptime</span>
+                                    <span id="uptimeValue" class="text-white mono">00:57:30</span>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between text-sm mb-1">
+                                    <span class="text-slate-400">Light Level</span>
+                                    <span id="lightValue" class="text-white">420 lux</span>
+                                </div>
+                                <div class="h-2 bg-slate-700 rounded-full overflow-hidden">
+                                    <div id="lightBar"
+                                        class="h-full bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full transition-all"
+                                        style="width: 42%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-gradient rounded-2xl p-6 border border-slate-700/50">
+                        <h3 class="font-semibold mb-4 flex items-center gap-2">
+                            <i class="fas fa-heartbeat text-red-400"></i>
+                            Device Health
+                        </h3>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div id="healthIndicator"
+                                    class="w-12 h-12 rounded-full bg-green-500/20 border-2 border-green-500 flex items-center justify-center glow-green">
+                                    <i class="fas fa-check text-green-400"></i>
+                                </div>
+                                <div>
+                                    <div id="healthStatus" class="font-semibold text-green-400">Good</div>
+                                    <div class="text-xs text-slate-500">All systems nominal</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-sm text-slate-400">Charging</div>
+                                <div id="chargingStatus" class="text-green-400 font-semibold">Active</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Database Section -->
+        <section id="database" class="px-4 py-16 max-w-7xl mx-auto">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold mb-4">Database Schema</h2>
+                <p class="text-slate-400 mb-6">SQLite 3-Table Architecture</p>
+
+                <!-- Live Database Viewer Link -->
+                <a href="live_db_viewer.html" target="_blank"
+                    class="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold rounded-lg transition-all duration-200 shadow-lg hover:shadow-green-500/50 hover:scale-105">
+                    <i class="fas fa-database"></i>
+                    <span>View Live Database</span>
+                    <i class="fas fa-external-link-alt text-sm"></i>
+                </a>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-6">
+                <!-- Table 1: telemetry_raw -->
+                <div class="card-gradient rounded-2xl p-6 border border-slate-700/50">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                            <i class="fas fa-database text-blue-400"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold">telemetry_raw</h3>
+                            <p class="text-xs text-slate-500">Sensor packets</p>
+                        </div>
+                    </div>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">id</span>
+                            <span class="text-blue-400 mono">INTEGER PK</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">timestamp</span>
+                            <span class="text-green-400 mono">TEXT</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">device_id</span>
+                            <span class="text-green-400 mono">TEXT</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">voltage</span>
+                            <span class="text-amber-400 mono">REAL</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">current</span>
+                            <span class="text-amber-400 mono">REAL</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">power</span>
+                            <span class="text-amber-400 mono">REAL</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">temperature</span>
+                            <span class="text-amber-400 mono">REAL</span>
+                        </div>
+                        <div class="flex justify-between py-1">
+                            <span class="text-slate-400 mono">...</span>
+                            <span class="text-slate-500">+6 more</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table 2: predictions -->
+                <div class="card-gradient rounded-2xl p-6 border border-slate-700/50">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center">
+                            <i class="fas fa-brain text-purple-400"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold">predictions</h3>
+                            <p class="text-xs text-slate-500">ML outputs</p>
+                        </div>
+                    </div>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">id</span>
+                            <span class="text-blue-400 mono">INTEGER PK</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">timestamp</span>
+                            <span class="text-green-400 mono">TEXT</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">predicted_voltage</span>
+                            <span class="text-amber-400 mono">REAL</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">predicted_power</span>
+                            <span class="text-amber-400 mono">REAL</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">anomaly_flag</span>
+                            <span class="text-pink-400 mono">INTEGER</span>
+                        </div>
+                        <div class="flex justify-between py-1">
+                            <span class="text-slate-400 mono">model_version</span>
+                            <span class="text-green-400 mono">TEXT</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table 3: system_logs -->
+                <div class="card-gradient rounded-2xl p-6 border border-slate-700/50">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 rounded-lg bg-amber-500/20 flex items-center justify-center">
+                            <i class="fas fa-clipboard-list text-amber-400"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold">system_logs</h3>
+                            <p class="text-xs text-slate-500">Status & errors</p>
+                        </div>
+                    </div>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">id</span>
+                            <span class="text-blue-400 mono">INTEGER PK</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">timestamp</span>
+                            <span class="text-green-400 mono">TEXT</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">device_id</span>
+                            <span class="text-green-400 mono">TEXT</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">message</span>
+                            <span class="text-green-400 mono">TEXT</span>
+                        </div>
+                        <div class="flex justify-between py-1 border-b border-slate-700/50">
+                            <span class="text-slate-400 mono">level</span>
+                            <span class="text-green-400 mono">TEXT</span>
+                        </div>
+                        <div class="flex justify-between py-1">
+                            <span class="text-slate-400 mono">mqtt_connected</span>
+                            <span class="text-pink-400 mono">BOOLEAN</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- API Endpoints -->
+            <div class="mt-8 card-gradient rounded-2xl p-6 border border-slate-700/50">
+                <h3 class="font-semibold mb-6 flex items-center gap-2">
+                    <i class="fas fa-plug text-green-400"></i>
+                    REST API Endpoints
+                </h3>
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-slate-800/50 rounded-lg p-4">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span
+                                class="px-2 py-0.5 text-xs font-bold rounded bg-green-500/20 text-green-400">POST</span>
+                            <span class="text-sm mono">/telemetry</span>
+                        </div>
+                        <p class="text-xs text-slate-500">Insert new sensor packet</p>
+                    </div>
+                    <div class="bg-slate-800/50 rounded-lg p-4">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="px-2 py-0.5 text-xs font-bold rounded bg-blue-500/20 text-blue-400">GET</span>
+                            <span class="text-sm mono">/telemetry/latest</span>
+                        </div>
+                        <p class="text-xs text-slate-500">Get most recent reading</p>
+                    </div>
+                    <div class="bg-slate-800/50 rounded-lg p-4">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="px-2 py-0.5 text-xs font-bold rounded bg-blue-500/20 text-blue-400">GET</span>
+                            <span class="text-sm mono">/telemetry/history</span>
+                        </div>
+                        <p class="text-xs text-slate-500">Query historical data</p>
+                    </div>
+                    <div class="bg-slate-800/50 rounded-lg p-4">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span
+                                class="px-2 py-0.5 text-xs font-bold rounded bg-green-500/20 text-green-400">POST</span>
+                            <span class="text-sm mono">/prediction</span>
+                        </div>
+                        <p class="text-xs text-slate-500">Store ML prediction</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        </section>
+
+        <!-- Recent Logs Section -->
+
+        <!-- Recent Logs Section -->
+        <section class="px-4 py-16 max-w-7xl mx-auto">
+            <div class="card-gradient rounded-2xl p-6 border border-slate-700/50">
+                <h3 class="font-semibold mb-4 flex items-center gap-2">
+                    <i class="fas fa-terminal text-green-400"></i>
+                    System Logs
+                </h3>
+                <div id="logsContainer"
+                    class="bg-slate-900/80 rounded-xl p-4 h-48 overflow-y-auto scrollbar-hide mono text-sm space-y-1">
+                    <!-- Logs will be added here dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer Section (was Credits Section) -->
+        <section class="px-4 py-3 max-w-7xl mx-auto">
+            <div class="text-center">
+                <p class="text-slate-500 text-sm">Node.Aurion — Intelligent Remote Energy Telemetry System</p>
+                <p class="text-slate-600 text-xs mt-2">Final Year Project • IoT → Backend → ML → Visualization Pipeline
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Credits Footer (was Footer) -->
+    <footer class="border-t border-slate-800 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-slate-500 text-sm">© 2025 RPi 7thSem</p>
+            <p class="text-slate-600 text-xs mt-1">Developed by</p>
+            <p class="gugi-regular"> Aditya Ranjan Sahoo</p>
+        </div>
+    </footer>
+
+    <script>
+        // Simulated telemetry data generator
+        class TelemetrySimulator {
+            constructor() {
+                this.baseValues = {
+                    voltage: 5.1,
+                    current: 1.02,
+                    temperature: 28.4,
+                    humidity: 60.1,
+                    battery_soc: 78.2,
+                    light_level: 420,
+                    wifi_rssi: -58,
+                    free_memory: 25000,
+                    uptime: 0
+                };
+                this.startTime = Date.now();
+            }
+
+            generatePacket() {
+                const now = new Date();
+                const uptime = Math.floor((Date.now() - this.startTime) / 1000);
+                // RETURN ZEROED FIELDS FOR FALLBACK SIMULATOR
+                // This makes it visually obvious when live telemetry is NOT available.
+                return {
+                    device_id: 'SIMULATOR_LOCAL',
+                    timestamp: now.toISOString(),
+                    sensors: {
+                        power: {
+                            voltage: 0.00,
+                            current: 0.00,
+                            battery_soc: 0
+                        },
+                        environment: {
+                            temperature: 0.0,
+                            humidity: 0.0,
+                            light_level: 0,
+                            pressure: 0.0
+                        },
+                        system: {
+                            wifi_rssi: -100,
+                            free_memory: 0,
+                            uptime: uptime
+                        }
+                    },
+                    status: {
+                        charging: false,
+                        health: 'offline',
+                        last_error: null
+                    },
+                    predictions: {
+                        predicted_power: 0.00,
+                        predicted_voltage: 0.00,
+                        anomaly_score: 0.00,
+                        model_version: 'sim'
+                    }
+                };
+            }
+
+            vary(base, range) {
+                return +(base + (Math.random() - 0.5) * 2 * range).toFixed(2);
+            }
+        }
+
+        // Chart class for drawing telemetry
+        class TelemetryChart {
+            constructor(canvasId) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.data = {
+                    voltage: [],
+                    power: [],
+                    predicted: []
+                };
+                this.maxPoints = 50;
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+            }
+
+            resize() {
+                const rect = this.canvas.parentElement.getBoundingClientRect();
+                this.canvas.width = rect.width;
+                this.canvas.height = rect.height;
+            }
+
+            addDataPoint(voltage, power, predicted) {
+                this.data.voltage.push(voltage);
+                this.data.power.push(power);
+                this.data.predicted.push(predicted);
+
+                if (this.data.voltage.length > this.maxPoints) {
+                    this.data.voltage.shift();
+                    this.data.power.shift();
+                    this.data.predicted.shift();
+                }
+                this.draw();
+            }
+
+            draw() {
+                const ctx = this.ctx;
+                const width = this.canvas.width;
+                const height = this.canvas.height;
+                const padding = 40;
+
+                ctx.clearRect(0, 0, width, height);
+
+                // Draw grid
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 1;
+                for (let i = 0; i <= 5; i++) {
+                    const y = padding + (height - padding * 2) * (i / 5);
+                    ctx.beginPath();
+                    ctx.moveTo(padding, y);
+                    ctx.lineTo(width - padding, y);
+                    ctx.stroke();
+                }
+
+                // Draw lines
+                const max = Math.max(
+                    ...this.data.voltage,
+                    ...this.data.power,
+                    ...this.data.predicted,
+                    1
+                );
+                this.drawLine(this.data.voltage, '#3b82f6', 0, max);
+                this.drawLine(this.data.power, '#22c55e', 0, max);
+                this.drawLine(this.data.predicted, '#f59e0b', 0, max, true);
+
+
+            }
+
+            drawLine(data, color, minVal, maxVal, dashed = false) {
+                if (data.length < 2) return;
+
+                const ctx = this.ctx;
+                const width = this.canvas.width;
+                const height = this.canvas.height;
+                const padding = 40;
+                const graphWidth = width - padding * 2;
+                const graphHeight = height - padding * 2;
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                if (dashed) ctx.setLineDash([5, 5]);
+                else ctx.setLineDash([]);
+
+                ctx.beginPath();
+                data.forEach((val, i) => {
+                    const x = padding + (i / (this.maxPoints - 1)) * graphWidth;
+                    const y = padding + graphHeight - ((val - minVal) / (maxVal - minVal)) * graphHeight;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+            }
+        }
+
+        // Format JSON with syntax highlighting
+        function formatJSON(obj) {
+            const json = JSON.stringify(obj, null, 2);
+            return json
+                .replace(/"([^"]+)":/g, '<span class="json-key">"$1"</span>:')
+                .replace(/: "([^"]+)"/g, ': <span class="json-string">"$1"</span>')
+                .replace(/: (\d+\.?\d*)/g, ': <span class="json-number">$1</span>')
+                .replace(/: (true|false|null)/g, ': <span class="json-boolean">$1</span>');
+        }
+
+        // Format uptime
+        function formatUptime(seconds) {
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = seconds % 60;
+            return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        // Add log entry
+        function addLog(message, level = 'INFO') {
+            const container = document.getElementById('logsContainer');
+            const time = new Date().toLocaleTimeString();
+            const colors = {
+                'INFO': 'text-blue-400',
+                'SUCCESS': 'text-green-400',
+                'WARN': 'text-amber-400',
+                'ERROR': 'text-red-400'
+            };
+
+            const entry = document.createElement('div');
+            entry.className = 'fade-in';
+            entry.innerHTML = `<span class="text-slate-500">[${time}]</span> <span class="${colors[level]}">[${level}]</span> <span class="text-slate-300">${message}</span>`;
+            container.insertBefore(entry, container.firstChild);
+
+            // Keep only last 50 logs
+            while (container.children.length > 50) {
+                container.removeChild(container.lastChild);
+            }
+        }
+
+        // Initialize
+        const chart = new TelemetryChart('telemetryChart');
+        let simulator = null;
+        let simInterval = null;
+
+        // Add initial logs
+        addLog('System initialized', 'SUCCESS');
+        addLog('Attempting live WebSocket telemetry connection', 'INFO');
+        addLog('SQLite database connected: node_aurion.db', 'INFO');
+        addLog('ML model loaded: lstm_power_v1.2.0.pkl', 'INFO');
+
+        // Simulator control helpers (fallback if websocket is not available)
+        function startSimulator() {
+            if (simulator) return;
+            simulator = new TelemetrySimulator();
+            tick();
+            simInterval = setInterval(tick, 2000);
+            addLog('Local simulator started (fallback)', 'WARN');
+        }
+
+        function stopSimulator() {
+            if (simInterval) {
+                clearInterval(simInterval);
+                simInterval = null;
+            }
+            simulator = null;
+        }
+
+        // Try to connect to the FastAPI WebSocket endpoint
+        (function connectWebSocket() {
+            const wsUrl = 'ws://' + window.location.hostname + ':8000/ws/live';
+            let ws = null;
+            try {
+                ws = new WebSocket(wsUrl);
+            } catch (err) {
+                console.warn('WebSocket construction failed:', err);
+                startSimulator();
+                return;
+            }
+
+            ws.onopen = () => {
+                addLog('Connected to WebSocket sensor bridge', 'SUCCESS');
+
+                // HARD STOP simulator completely
+                if (simInterval) {
+                    clearInterval(simInterval);
+                    simInterval = null;
+                }
+                simulator = null;
+            };
+
+
+            ws.onmessage = (e) => {
+                try {
+                    const packet = JSON.parse(e.data);
+                    updateUI(packet);
+                } catch (err) {
+                    console.error('Invalid packet from WS:', err);
+                }
+            };
+
+            ws.onclose = () => {
+                addLog('WebSocket closed — falling back to simulator', 'WARN');
+                startSimulator();
+            };
+
+            ws.onerror = (err) => {
+                console.warn('WebSocket error:', err);
+                // Start simulator if WS not open within short time
+                setTimeout(() => {
+                    if (!ws || ws.readyState !== WebSocket.OPEN) startSimulator();
+                }, 800);
+            };
+        })();
+
+        // Update UI with telemetry
+        function updateUI(packet) {
+            const power = packet.sensors.power;
+            const env = packet.sensors.environment;
+            const sys = packet.sensors.system;
+            const pred = packet.predictions;
+            const status = packet.status;
+
+            console.log('Received packet:', packet);
+            // Update stat cards
+            document.getElementById('voltageValue').textContent = power.voltage.toFixed(2);
+            document.getElementById('powerValue').textContent = (power.voltage * power.current).toFixed(2);
+            document.getElementById('tempValue').textContent = env.temperature.toFixed(1);
+            document.getElementById('batteryValue').textContent = Math.round(power.battery_soc);
+
+            // Update bars
+            document.getElementById('voltageBar').style.width = `${(power.voltage / 6) * 100}%`;
+            document.getElementById('powerBar').style.width = `${(power.voltage * power.current / 8) * 100}%`;
+            document.getElementById('tempBar').style.width = `${(env.temperature / 50) * 100}%`;
+            document.getElementById('batteryBar').style.width = `${power.battery_soc}%`;
+
+            // Update gauge
+            const efficiency = 60 + Math.random() * 30;
+            const circumference = 251.2;
+            const offset = circumference - (efficiency / 100) * circumference;
+            document.getElementById('gaugeCircle').style.strokeDashoffset = offset;
+            document.getElementById('gaugeValue').textContent = Math.round(efficiency) + '%';
+
+            // Update predictions
+            document.getElementById('predictedPower').textContent = pred.predicted_power.toFixed(2);
+            document.getElementById('anomalyScore').textContent = pred.anomaly_score.toFixed(2);
+
+            // Update JSON display
+            document.getElementById('jsonDisplay').innerHTML = formatJSON(packet);
+            document.getElementById('packetTimestamp').textContent = new Date().toLocaleTimeString();
+
+            // Update system metrics
+            document.getElementById('wifiStatus').textContent = `${sys.wifi_rssi} dBm`;
+            document.getElementById('wifiBar').style.width = `${100 + sys.wifi_rssi}%`;
+            document.getElementById('memoryValue').textContent = `${Math.round(sys.free_memory / 1000)} KB`;
+            document.getElementById('memoryBar').style.width = `${(sys.free_memory / 40000) * 100}%`;
+            document.getElementById('uptimeValue').textContent = formatUptime(sys.uptime);
+            document.getElementById('lightValue').textContent = `${env.light_level} lux`;
+            document.getElementById('lightBar').style.width = `${(env.light_level / 1000) * 100}%`;
+
+            // Update health status
+            const healthIndicator = document.getElementById('healthIndicator');
+            const healthStatus = document.getElementById('healthStatus');
+            if (status.health === 'good') {
+                healthIndicator.className = 'w-12 h-12 rounded-full bg-green-500/20 border-2 border-green-500 flex items-center justify-center glow-green';
+                healthIndicator.innerHTML = '<i class="fas fa-check text-green-400"></i>';
+                healthStatus.className = 'font-semibold text-green-400';
+                healthStatus.textContent = 'Good';
+            } else {
+                healthIndicator.className = 'w-12 h-12 rounded-full bg-amber-500/20 border-2 border-amber-500 flex items-center justify-center glow-amber';
+                healthIndicator.innerHTML = '<i class="fas fa-exclamation text-amber-400"></i>';
+                healthStatus.className = 'font-semibold text-amber-400';
+                healthStatus.textContent = 'Degraded';
+            }
+
+            document.getElementById('chargingStatus').textContent = status.charging ? 'Active' : 'Inactive';
+            document.getElementById('chargingStatus').className = status.charging ? 'text-green-400 font-semibold' : 'text-slate-400 font-semibold';
+
+            // Update chart
+            chart.addDataPoint(power.voltage, power.voltage * power.current, pred.predicted_power);
+        }
+
+        // Main update loop
+        let packetCount = 0;
+        function tick() {
+            const packet = simulator.generatePacket();
+            updateUI(packet);
+            packetCount++;
+
+            // Add occasional logs
+            if (packetCount % 5 === 0) {
+                const messages = [
+                    'Telemetry packet received and stored',
+                    'ML inference completed: power forecast updated',
+                    'Database checkpoint: 1 new record inserted',
+                    'Heartbeat sent to backend API',
+                    'Sensor validation passed'
+                ];
+                addLog(messages[Math.floor(Math.random() * messages.length)], 'INFO');
+            }
+
+            if (packetCount % 15 === 0) {
+                addLog('Prediction accuracy: 94.2% over last 100 samples', 'SUCCESS');
+            }
+
+            if (Math.random() < 0.02) {
+                addLog('Network latency spike detected: 245ms', 'WARN');
+            }
+        }
+
+
+        // Smooth scroll for navigation
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

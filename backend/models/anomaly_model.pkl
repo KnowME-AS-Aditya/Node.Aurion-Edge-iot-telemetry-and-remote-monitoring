@@ -1,0 +1,155 @@
+# ===========================================================
+# solar_anomaly_detector_iforest_mqtt.py
+# Author: Dibya Ranjan Sahoo
+#
+# Description:
+# 1. Subscribes to Node.Aurion MQTT telemetry
+# 2. Flattens nested telemetry
+# 3. Performs ML-based anomaly detection (Isolation Forest)
+# 4. Publishes anomalies to MQTT
+# 5. Logs anomalies to CSV
+# ===========================================================
+
+import json
+import joblib
+import pandas as pd
+from datetime import datetime
+import paho.mqtt.client as mqtt
+
+# ===========================================================
+# MQTT CONFIGURATION
+# ===========================================================
+
+MQTT_BROKER = "f5100f9ce8424e979144215dbe0aa1d7.s1.eu.hivemq.cloud"
+MQTT_PORT = 8883
+
+MQTT_TELEMETRY_TOPIC = "nodeaurion/telemetry/#"
+MQTT_ANOMALY_TOPIC = "nodeaurion/alerts"
+
+MQTT_USERNAME = "ESP_valid"
+MQTT_PASSWORD = "jfvyzm9ZhJuz9Am"
+
+# ===========================================================
+# LOAD MODEL & SCALER
+# ===========================================================
+
+model = joblib.load("aurion_iforest_model.pkl")
+scaler = joblib.load("aurion_scaler.pkl")
+
+FEATURES = [
+    "solar_irradiance_Wm2",
+    "temperature_C",
+    "panel_voltage_V",
+    "panel_current_A",
+    "battery_soc_pct",
+    "power_W"
+]
+
+# ===========================================================
+# TELEMETRY FLATTENER
+# ===========================================================
+
+def flatten_telemetry(payload):
+    return {
+        "timestamp": payload.get("timestamp"),
+        "device_id": payload.get("device_id"),
+
+        "solar_irradiance_Wm2":
+            payload["sensors"]["environment"]["light_level"],
+
+        "temperature_C":
+            payload["sensors"]["environment"]["temperature"],
+
+        "panel_voltage_V":
+            payload["sensors"]["power"]["voltage"],
+
+        "panel_current_A":
+            payload["sensors"]["power"]["current"],
+
+        "battery_soc_pct":
+            payload["sensors"]["power"]["battery_soc"],
+
+        "power_W":
+            payload["sensors"]["power"]["voltage"] *
+            payload["sensors"]["power"]["current"]
+    }
+
+# ===========================================================
+# ANOMALY DETECTION
+# ===========================================================
+
+def detect_anomaly(flat_data):
+    df = pd.DataFrame([flat_data])[FEATURES]
+    X_scaled = scaler.transform(df)
+
+    prediction = model.predict(X_scaled)[0]      # -1 = anomaly
+    score = model.decision_function(X_scaled)[0] # lower = more anomalous
+
+    return prediction, score
+
+# ===========================================================
+# MQTT CALLBACKS
+# ===========================================================
+
+def on_connect(client, userdata, flags, rc):
+    if rc == 0:
+        print("✅ Connected to MQTT broker")
+        client.subscribe(MQTT_TELEMETRY_TOPIC)
+        print(f"📥 Subscribed to {MQTT_TELEMETRY_TOPIC}")
+    else:
+        print("❌ MQTT connection failed, RC =", rc)
+
+def on_message(client, userdata, msg):
+    try:
+        payload = json.loads(msg.payload.decode("utf-8"))
+        flat = flatten_telemetry(payload)
+
+        prediction, score = detect_anomaly(flat)
+
+        if prediction == -1:
+            anomaly_event = {
+                "timestamp": datetime.utcnow().isoformat(),
+                "device_id": flat["device_id"],
+                "model": "IsolationForest",
+                "anomaly_score": round(score, 4),
+                "telemetry": flat
+            }
+
+            # 🖥️ Terminal Output
+            print("\n" + "=" * 60)
+            print("🚨 ML ANOMALY DETECTED")
+            print(json.dumps(anomaly_event, indent=2))
+            print("=" * 60)
+
+            # 📡 Publish to MQTT
+            client.publish(
+                f"{MQTT_ANOMALY_TOPIC}/{flat['device_id']}",
+                json.dumps(anomaly_event),
+                qos=1
+            )
+
+            # 💾 Log to CSV
+            pd.DataFrame([anomaly_event]).to_csv(
+                "aurion_anomalies_ml.csv",
+                mode="a",
+                header=not pd.io.common.file_exists("aurion_anomalies_ml.csv"),
+                index=False
+            )
+
+    except Exception as e:
+        print("❌ Error processing telemetry:", e)
+
+# ===========================================================
+# START MQTT CLIENT
+# ===========================================================
+
+client = mqtt.Client()
+client.username_pw_set(MQTT_USERNAME, MQTT_PASSWORD)
+client.tls_set()
+
+client.on_connect = on_connect
+client.on_message = on_message
+
+print("📡 Starting ML-based Solar Anomaly Detector (Isolation Forest)...")
+client.connect(MQTT_BROKER, MQTT_PORT, 60)
+client.loop_forever()

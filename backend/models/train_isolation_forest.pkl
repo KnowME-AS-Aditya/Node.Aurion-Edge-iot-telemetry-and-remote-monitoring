@@ -1,0 +1,65 @@
+# ===========================================================
+# train_isolation_forest.py
+# Author: Dibya Ranjan Sahoo
+#
+# Trains an Isolation Forest anomaly detection model
+# for Node.Aurion solar telemetry
+# ===========================================================
+
+import pandas as pd
+import joblib
+from sklearn.ensemble import IsolationForest
+from sklearn.preprocessing import StandardScaler
+
+# ===========================================================
+# LOAD DATASET
+# ===========================================================
+
+df = pd.read_csv("dummy_dataset.csv")
+
+# ===========================================================
+# FEATURE ENGINEERING
+# ===========================================================
+
+df["power_W"] = df["panel_voltage_V"] * df["panel_current_A"]
+
+FEATURES = [
+    "solar_irradiance_Wm2",
+    "temperature_C",
+    "panel_voltage_V",
+    "panel_current_A",
+    "battery_soc_pct",
+    "power_W"
+]
+
+X = df[FEATURES]
+
+# ===========================================================
+# NORMALIZATION
+# ===========================================================
+
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+# ===========================================================
+# ISOLATION FOREST MODEL
+# ===========================================================
+
+model = IsolationForest(
+    n_estimators=200,
+    contamination=0.03,      # 3% anomaly assumption
+    max_samples="auto",
+    random_state=42,
+    n_jobs=-1
+)
+
+model.fit(X_scaled)
+
+# ===========================================================
+# SAVE MODEL
+# ===========================================================
+
+joblib.dump(model, "aurion_iforest_model.pkl")
+joblib.dump(scaler, "aurion_scaler.pkl")
+
+print("✅ Isolation Forest model trained and saved successfully")
