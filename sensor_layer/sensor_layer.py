@@ -29,10 +29,10 @@ except ImportError:
 DEVICE_ID = "NODE_AURION_PI_001"  # You can keep the old ID if you want
 
 # HiveMQ Cloud details (replace with your actual values)
-MQTT_BROKER = "f5100f9ce8424e979144215dbe0aa1d7.s1.eu.hivemq.cloud"
+MQTT_BROKER = "your broker link"
 MQTT_PORT = 8883
-MQTT_USERNAME = "ESP_valid"
-MQTT_PASSWORD = "jfvyzm9ZhJuz9Am"
+MQTT_USERNAME = "your username"
+MQTT_PASSWORD = "your password"
 
 TELEMETRY_TOPIC = f"nodeaurion/telemetry/{DEVICE_ID}"
 STATUS_TOPIC = f"nodeaurion/status/{DEVICE_ID}/health"
