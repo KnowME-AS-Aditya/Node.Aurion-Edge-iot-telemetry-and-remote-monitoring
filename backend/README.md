@@ -89,8 +89,8 @@ Edit `app/core/config.py` or create `.env` file:
 ```env
 MQTT_BROKER=f5100f9ce8424e979144215dbe0aa1d7.s1.eu.hivemq.cloud
 MQTT_PORT=8883
-MQTT_USERNAME=ESP_valid
-MQTT_PASSWORD=jfvyzm9ZhJuz9Am
+MQTT_USERNAME=your username
+MQTT_PASSWORD=your password
 MQTT_TOPIC=nodeaurion/telemetry/#
 SQLITE_PATH=node_aurion.db
 ```
